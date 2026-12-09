@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "json2hive input file schema",
+  "type": "object",
+  "properties": {
+    "ROOT": {
+      "$ref": "#/$defs/key"
+    }
+  },
+  "patternProperties": {
+    "^[$]": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    }
+  },
+  "required": [
+    "ROOT"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[^\\u0000]*$",
+        "maxLength": 16383
+      },
+      "properties": {
+        "": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "patternProperties": {
+        "^[^\\\\]{1,255}$": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/key"
+            },
+            {
+              "$ref": "#/$defs/value"
+            }
+          ]
+        },
+        "^.*\\\\.*$": {
+          "$ref": "#/$defs/value"
+        },
+        "^.{256,}$": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "additionalProperties": false
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "SZ",
+                "EXPAND_SZ"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[^\\u0000]*$"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "MULTI_SZ"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]*$"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "DWORD"
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "QWORD"
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18446744073709551615
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "BINARY"
+            },
+            "format": {
+              "const": "bytearray"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "format",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "BINARY"
+            },
+            "format": {
+              "const": "hex"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^([0-9a-fA-F]{2})*$"
+            }
+          },
+          "required": [
+            "kind",
+            "format",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "BINARY"
+            },
+            "format": {
+              "const": "base64"
+            },
+            "value": {
+              "type": "string",
+              "contentEncoding": "base64",
+              "pattern": "^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+            }
+          },
+          "required": [
+            "kind",
+            "format",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

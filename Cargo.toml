@@ -1,0 +1,17 @@
+[package]
+name = "json2hive"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde_json = "1"
+base64 = "0.23"
+hex = "0.4"
+
+[[bin]]
+name = "json2hive"
+path = "json2hive.rs"
+
+[[bin]]
+name = "hive2json"
+path = "hive2json.rs"
