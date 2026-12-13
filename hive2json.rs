@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Manuel Meitinger
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Convert a standalone REGF 1.5 primary hive to a JSON registry tree.
+//! Convert a standalone REGF 1.3-1.5 primary hive to a JSON registry tree.
 //! Usage: hive2json [INPUT.dat|-] [OUTPUT.json|-] (defaults: stdin/stdout).
 //! The actual hive root key becomes the JSON ROOT object; hive metadata is ignored.
 //! Security descriptors are not read or exported.
@@ -124,6 +124,7 @@ struct Hive<'a> {
     data: &'a [u8],
     cells: HashMap<u32, Cell>,
     root: u32,
+    version: u32,
 }
 impl<'a> Hive<'a> {
     fn new(data: &'a [u8]) -> Result<Self, String> {
@@ -139,8 +140,12 @@ impl<'a> Hive<'a> {
         if read_u32(data, 4)? != read_u32(data, 8)? {
             return Err("dirty hive sequence numbers".into());
         }
-        if read_u32(data, 20)? != 1 || read_u32(data, 24)? != 5 {
-            return Err("only REGF version 1.5 is supported".into());
+        if read_u32(data, 20)? != 1 {
+            return Err("unsupported REGF major version".into());
+        }
+        let version = read_u32(data, 24)?;
+        if !(3..=5).contains(&version) {
+            return Err("only REGF versions 1.3 through 1.5 are supported".into());
         }
         if read_u32(data, 28)? != 0 {
             return Err("only primary hives are supported".into());
@@ -232,7 +237,12 @@ impl<'a> Hive<'a> {
             relative = relative_end;
         }
 
-        let hive = Self { data, cells, root };
+        let hive = Self {
+            data,
+            cells,
+            root,
+            version,
+        };
         hive.cell(root, NK_HEADER_SIZE)?;
         Ok(hive)
     }
@@ -258,7 +268,7 @@ impl<'a> Hive<'a> {
         }
 
         // REGF 1.5 uses DB cells for data larger than a single segment
-        if DB_CHUNK_SIZE < length {
+        if 5 <= self.version && DB_CHUNK_SIZE < length {
             let db = self.cell(offset, DB_HEADER_SIZE)?;
             if &db[0..2] != b"db" {
                 return Err("large value does not reference a DB cell".into());
